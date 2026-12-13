@@ -317,6 +317,10 @@ function dcbash() {
 }
 function dtgz() {
     # save image as local tar.gz file
+    if [[ $# -ne 1 ]]; then
+        echo "Usage: dtgz <image>"
+        return 1
+    fi
     FILENAME_OUT="$(echo "$1" | sed 's#[/:]#__#g').tar.gz"
     if [[ -e "$FILENAME_OUT" ]]; then
         echo "Target file '$FILENAME_OUT' exists already, aborted"
@@ -324,6 +328,11 @@ function dtgz() {
     fi
     echo "Saving docker image to '$FILENAME_OUT'..."
     docker save "$1" | gzip > "$FILENAME_OUT"
+    local pipe_status=("${PIPESTATUS[@]}")
+    if [[ ${pipe_status[0]} -ne 0 || ${pipe_status[1]} -ne 0 ]]; then
+        echo "Saving failed, output file '$FILENAME_OUT' is incomplete or corrupt and should be removed"
+        return 1
+    fi
     echo "Done. Files:"
     echo "$FILENAME_OUT  $(du -h "$FILENAME_OUT" | cut -f1)  $(sha1sum "$FILENAME_OUT" | awk '{ print $1 }')"
 }
