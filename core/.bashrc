@@ -320,7 +320,7 @@ function dtgz() {
     FILENAME_OUT="$(echo "$1" | sed 's#[/:]#__#g').tar.gz"
     if [[ -e "$FILENAME_OUT" ]]; then
         echo "Target file '$FILENAME_OUT' exists already, aborted"
-        exit 1
+        return 1
     fi
     echo "Saving docker image to '$FILENAME_OUT'..."
     docker save "$1" | gzip > "$FILENAME_OUT"
