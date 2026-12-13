@@ -5,6 +5,7 @@
 # This script will INSTALL the packages with the names <package1>, <package2>,
 # etc. If "-u" is passed as argument, the packages will be UNINSTALLED instead.
 # If no package names are given, all valid packages are considered.
+# Only files tracked by git are considered, so this must run in a git checkout.
 
 # robust bash scripting
 set -o errexit
@@ -14,6 +15,12 @@ set -o nounset
 DIR_SCRIPT=$(cd "$(dirname "$0")" && pwd)
 DIR_TARGET="$HOME"
 DIR_BACKUP="$DIR_TARGET"/.dh-skel.install.bak.$(date '+%Y%m%d-%H%M%S')
+
+# make sure that we are in a git checkout
+if ! git -C "$DIR_SCRIPT" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+    echo "ERROR: '$DIR_SCRIPT' is not a git checkout (or git is not installed)"
+    exit 1
+fi
 
 # check for packages, and if installation (default) or uninstallation (-u) 
 MODE="INSTALL"
@@ -40,17 +47,25 @@ fi
 
 # loop over all source packages
 for PACKAGE in $PACKAGES; do
-    DIR_SOURCE="$DIR_SCRIPT"/"$PACKAGE"
-    
-    if [ ! -d "$DIR_SOURCE" ]; then
-        echo "ERROR: package dir '$DIR_SOURCE' does not exist"
+    if [ ! -d "$DIR_SCRIPT"/"$PACKAGE" ]; then
+        echo "ERROR: package dir '$DIR_SCRIPT/$PACKAGE' does not exist"
         exit 1
     fi
 
-    for FILE in $(cd "$DIR_SOURCE" && find . -mindepth 1 -type f | sed 's,^\./,,'); do
+    # normalize the path (e.g. "core/" or "./core" -> "core"), so symlink targets are
+    # always written the same way and later runs recognize them
+    DIR_SOURCE=$(cd "$DIR_SCRIPT"/"$PACKAGE" && pwd)
+
+    # loop over all git-tracked files (NUL-separated to support spaces in filenames)
+    while IFS= read -r -d '' FILE; do
         FILE_SOURCE="$DIR_SOURCE"/"$FILE"
         FILE_TARGET="$DIR_TARGET"/"$FILE"
         FILE_BACKUP="$DIR_BACKUP"/"$FILE"
+
+        # skip symlinks and tracked files that were deleted locally
+        if [ ! -f "$FILE_SOURCE" ] || [ -h "$FILE_SOURCE" ]; then
+            continue
+        fi
 
         # installation casee
         if [ "$MODE" == "INSTALL" ]; then
@@ -93,5 +108,6 @@ for PACKAGE in $PACKAGES; do
             # otherwise, do nothing
             echo "[UNCHANGED] -- $FILE_TARGET"
         fi
-    done
+    # feed via process substitution, not a pipe, so the loop doesn't run in a subshell
+    done < <(git -C "$DIR_SOURCE" ls-files -z)
 done
