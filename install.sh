@@ -6,6 +6,10 @@
 # etc. If "-u" is passed as argument, the packages will be UNINSTALLED instead.
 # If no package names are given, all valid packages are considered.
 # Only files tracked by git are considered, so this must run in a git checkout.
+#
+# Every file is symlinked separately. A directory that contains a (git-tracked)
+# file named ".dh-skel.link_dir" is symlinked as a whole instead, so files added,
+# renamed or removed in it show up without reinstalling.
 
 # robust bash scripting
 set -o errexit
@@ -45,6 +49,54 @@ if [ "$response" != "" ] && [ "$response" != "y" ] && [ "$response" != "ye" ] &&
     exit 1
 fi
 
+# a directory containing a file with this name is linked as a whole
+LINK_DIR_MARKER=".dh-skel.link_dir"
+
+# install or uninstall (depending on MODE) the symlink TARGET -> SOURCE; on
+# install, whatever is in the way (file, directory or other symlink) is moved to BACKUP
+handle_link() {
+    local SOURCE="$1" TARGET="$2" BACKUP="$3"
+
+    if [ "$MODE" == "INSTALL" ]; then
+        mkdir -p "$(dirname "$TARGET")"
+
+        # if target already is installed, there is nothing to do
+        if [ -h "$TARGET" ] && [ "$(readlink "$TARGET")" == "$SOURCE" ]; then
+            echo "[UNCHANGED] -- $TARGET"
+            return
+        fi
+
+        # if the target exists or if it is a symlink, we need to back it up
+        if [ -e "$TARGET" ] || [ -h "$TARGET" ]; then
+            mkdir -p "$(dirname "$BACKUP")"
+            mv --backup "$TARGET" "$BACKUP"
+        fi
+
+        # now we can create our symlink
+        ln -s "$SOURCE" "$TARGET"
+        echo "[INSTALLED] -- $TARGET"
+    else
+        # only remove target if it is a correctly installed symlink, otherwise do nothing
+        if [ -h "$TARGET" ] && [ "$(readlink "$TARGET")" == "$SOURCE" ]; then
+            rm "$TARGET"
+            echo "[ REMOVED ] -- $TARGET"
+        else
+            echo "[UNCHANGED] -- $TARGET"
+        fi
+    fi
+}
+
+# check whether the (package-relative) path $1 lies strictly inside one of LINK_DIRS
+in_link_dir() {
+    local DIR
+    for DIR in "${LINK_DIRS[@]}"; do
+        if [[ "$1" == "$DIR"/* ]]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 # loop over all source packages
 for PACKAGE in $PACKAGES; do
     if [ ! -d "$DIR_SCRIPT"/"$PACKAGE" ]; then
@@ -56,58 +108,54 @@ for PACKAGE in $PACKAGES; do
     # always written the same way and later runs recognize them
     DIR_SOURCE=$(cd "$DIR_SCRIPT"/"$PACKAGE" && pwd)
 
-    # loop over all git-tracked files (NUL-separated to support spaces in filenames)
+    # read all git-tracked files (NUL-separated to support spaces in filenames;
+    # fed via process substitution, not a pipe, so the loop doesn't run in a subshell)
+    FILES=()
     while IFS= read -r -d '' FILE; do
-        FILE_SOURCE="$DIR_SOURCE"/"$FILE"
-        FILE_TARGET="$DIR_TARGET"/"$FILE"
-        FILE_BACKUP="$DIR_BACKUP"/"$FILE"
+        FILES+=("$FILE")
+    done < <(git -C "$DIR_SOURCE" ls-files -z)
 
-        # skip symlinks and tracked files that were deleted locally
-        if [ ! -f "$FILE_SOURCE" ] || [ -h "$FILE_SOURCE" ]; then
+    # collect the directories that are linked as a whole
+    LINK_DIRS=()
+    for FILE in "${FILES[@]}"; do
+        if [ "$(basename "$FILE")" == "$LINK_DIR_MARKER" ]; then
+            DIR=$(dirname "$FILE")
+            if [ "$DIR" == "." ]; then
+                echo "WARNING: ignoring '$LINK_DIR_MARKER' at top level of package '$PACKAGE'"
+                continue
+            fi
+            LINK_DIRS+=("$DIR")
+        fi
+    done
+
+    # link the directories
+    for DIR in "${LINK_DIRS[@]}"; do
+        # a marker inside an already linked directory is covered by the outer link
+        # (linking it again would go through the outer link and hit the source itself)
+        if in_link_dir "$DIR"; then
             continue
         fi
 
-        # installation casee
-        if [ "$MODE" == "INSTALL" ]; then
-            SUBDIR_TARGET=$(dirname "$FILE_TARGET")
-            SUBDIR_BACKUP=$(dirname "$FILE_BACKUP")
-
-            mkdir -p "$SUBDIR_TARGET"
-            
-            # if target already is installed, there is nothing to do and we can skip the rest
-            if [ -h "$FILE_TARGET" ]; then
-                if [ "$(readlink "$FILE_TARGET")" == "$FILE_SOURCE" ]; then
-                    echo "[UNCHANGED] -- $FILE_TARGET"
-                    continue
-                fi
-            fi
-
-            # if the target file exists or if it is a symlink, we need to back it up
-            if [ -e "$FILE_TARGET" -o  -h "$FILE_TARGET" ]; then
-                # back it up
-                mkdir -p "$SUBDIR_BACKUP"
-                mv --backup "$FILE_TARGET" "$FILE_BACKUP"
-            fi
-
-            # now we can create our symlink
-            ln -s "$FILE_SOURCE" "$FILE_TARGET"
-            echo "[INSTALLED] -- $FILE_TARGET"
+        # skip symlinks and directories that were deleted locally
+        if [ ! -d "$DIR_SOURCE"/"$DIR" ] || [ -h "$DIR_SOURCE"/"$DIR" ]; then
+            continue
         fi
-        
-        # uninstallation case
-        if [ "$MODE" == "UNINSTALL" ]; then
-            # only remove traget if it is a correctly installed file
-            if [ -h "$FILE_TARGET" ]; then
-                if [ "$(readlink "$FILE_TARGET")" == "$FILE_SOURCE" ]; then
-                    rm "$FILE_TARGET"
-                    echo "[ REMOVED ] -- $FILE_TARGET"
-                    continue
-                fi
-            fi
-            
-            # otherwise, do nothing
-            echo "[UNCHANGED] -- $FILE_TARGET"
+
+        handle_link "$DIR_SOURCE"/"$DIR" "$DIR_TARGET"/"$DIR" "$DIR_BACKUP"/"$DIR"
+    done
+
+    # link all other files
+    for FILE in "${FILES[@]}"; do
+        # files inside directories linked as a whole are already covered
+        if in_link_dir "$FILE"; then
+            continue
         fi
-    # feed via process substitution, not a pipe, so the loop doesn't run in a subshell
-    done < <(git -C "$DIR_SOURCE" ls-files -z)
+
+        # skip symlinks and tracked files that were deleted locally
+        if [ ! -f "$DIR_SOURCE"/"$FILE" ] || [ -h "$DIR_SOURCE"/"$FILE" ]; then
+            continue
+        fi
+
+        handle_link "$DIR_SOURCE"/"$FILE" "$DIR_TARGET"/"$FILE" "$DIR_BACKUP"/"$FILE"
+    done
 done
