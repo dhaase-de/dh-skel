@@ -149,15 +149,7 @@ else
     COLOR_HOST=$COLOR_OFF
 fi
 
-# commands to be executed before showing a new prompt
-case "$-" in
-    # (use return value indicator only for interactive shells, otherwise there will be problems with rsync)
-    *i*) PROMPT_COMMAND="$PROMPT_COMMAND; LASTEXIT=\$?";;
-    *)   PROMPT_COMMAND="$PROMPT_COMMAND";;
-esac
-
-
-# prompt style
+# prompt style (LASTEXIT is set via PROMPT_COMMAND at the end of this file)
 PS1="\u@\[$COLOR_HOST\]\h\[$COLOR_OFF\]:\[$COLOR_PROMPT\]\w\[$COLOR_OFF\](\$(/bin/ls -1F | grep -e '/$' | wc -l)+\$(/bin/ls -1F | grep -e '[^/]$' | wc -l)),\$(echo \$LASTEXIT | sed -e 's/\(^[0-9]*[1-9][0-9]*$\)/\[$COLOR_RED\]\\1\[$COLOR_OFF\]/g')\$ "
 PS2="+ "
 
@@ -441,3 +433,12 @@ if [ $? -eq 0 ]; then
         source $HOME/.bashrc.zoxide
     fi
 fi
+
+#-------------------------------------------------------------------------------
+# save exit code of the last command for the prompt
+#-------------------------------------------------------------------------------
+
+# prepend last, so it runs before anything else in PROMPT_COMMAND overwrites $? (interactive only, rsync breaks otherwise)
+case "$-" in
+    *i*) PROMPT_COMMAND="LASTEXIT=\$?; $PROMPT_COMMAND";;
+esac
