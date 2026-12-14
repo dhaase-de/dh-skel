@@ -14,6 +14,7 @@
 
 * write code formatted as `black` would (line length 88)
 * prefer double quotes for all strings (e.g., `if __name__ == "__main__":`, dict keys, docstrings); single quotes only inside strings (e.g., quoting values in error messages)
+* write float values as floats (`1.0`, not `1`), never skip the leading zero (`0.5`, not `.5`)
 
 ### Imports
 
@@ -24,7 +25,7 @@
 ### Type Hints
 
 * type-hint all functions, including the return type (also `-> None`)
-* use modern syntax: `str | None`, `tuple[int, ...]`, `list[np.ndarray]`; no `typing.Optional`/`typing.Union`
+* use modern syntax: `str | None`, `tuple[int, ...]`, `dict[str, int]`; no `typing.Optional`/`typing.Union`
 * for functions/methods with more than one parameter (other than self), put each parameter on its own line with a trailing comma
 
 ### Docstrings
@@ -41,24 +42,28 @@
 ### Naming
 
 * `snake_case` for variables, functions, methods, and modules
-* `CapWords` for classes (e.g., `ContourFinder`); exception classes end in `Error`
+* `CapWords` for classes (e.g., `FileReader`); exception classes end in `Error`
   * exception: test classes are named after the tested function (`<function>_Tests`, see Tests)
-* in class names, treat acronyms as words (`PcaTextureModel`, not `PCATextureModel`)
-* names of external libraries/classes keep their original spelling, even in `snake_case` names (`to_PySide6_QPixmap`)
+* in class names, treat acronyms as words (`HttpClient`, not `HTTPClient`)
+* names of external libraries/classes keep their original spelling, even in `snake_case` names (`to_pandas_DataFrame`)
 * never use single-letter names (they cannot be found via search); if a short name is really needed, double the letter (`xx, yy = center`)
   * exception: implementations of concrete mathematical formulas may use the notation of the source (paper, etc.), but only within a narrow scope (e.g., a single small function)
-* a path (file or directory) is named `*_path` (e.g., `image_path`, `output_base_path`)
-* counts are named `*_count` (e.g., `image_count`), never `num_*` or `n_*` (`n_*` is reserved for loop indices)
-* loop indices are named `n_*` (e.g., `n_image`, `n_row`)
+* a path (file or directory) is named `*_path` (e.g., `config_path`, `output_base_path`)
+* counts are named `*_count` (e.g., `item_count`), never `num_*` or `n_*` (`n_*` is reserved for loop indices)
+* loop indices are named `n_*` (e.g., `n_item`, `n_row`)
 * a collection of `foo` items is named `foos` (not `foo_list`, `foo_dict`, etc.); loop as `for foo in foos`
 * use a trailing underscore to avoid clashes with builtins (`type_`, `bytes_`, `file_`)
-* use descriptive names (e.g., `expected_result`, `image_clipped`)
+* use descriptive names (e.g., `expected_result`, `values_sorted`)
 * module-level constants in `UPPER_SNAKE_CASE`
 * prefix private helpers with `_`, but use them sparingly
+* function and method names say what they do:
+  * returns something: `get_foo()`
+  * changes the instance/argument: a verb (`normalize()`, `sort_items()`)
+  * returns a `bool`: `is_foo()` or `has_foo()`
 
 ### Calls & Expressions
 
-* pass arguments by keyword wherever possible, even for a single argument (`is_gray(image=image)`)
+* pass arguments by keyword wherever possible, even for a single argument (`parse(text=text)`)
 * NEVER rely on implicit truthiness of non-`bool` values (in `if`, `elif`, `while`, ternaries, `and`/`or`, `assert`); always compare explicitly:
   * strings: `if my_string == "":`, not `if not my_string:`
   * `None`: `if value is None:` / `if value is not None:`, not `if value:`
@@ -80,10 +85,11 @@
 ### Comments & Structure
 
 * short, lowercase comments without trailing period, describing the next block (`# check if file exists`)
+* comments stay on a single line; multi-line comments only for section headers and rare, large explanation/discussion blocks
 * group related functions under section headers:
   ```
   #
-  # type-related
+  # parsing
   #
   ```
 
@@ -101,3 +107,55 @@
 * start with `#!/usr/bin/env python3`
 * structure: `get_args()` (`argparse` with `ArgumentDefaultsHelpFormatter`), then `main()`
 * one `add_argument` call per option, keyword arguments on separate lines, `help` as full sentences
+
+## Lua
+
+### Formatting
+
+* 4-space indentation, no semicolons, double quotes for all strings
+* trailing comma in multi-line tables
+* write float values with a decimal point (`0.0`, `1.0 / dt`), integers without; never skip the leading zero (`0.5`, not `.5`)
+* two blank lines between top-level functions; group related functions under section headers:
+  ```
+  --
+  -- parsing
+  --
+  ```
+
+### Modules
+
+* everything is `local`; no globals
+* `require` with parentheses, dots and the full path from the project root: `local parser = require("src.io.parser")`
+* the local name matches the module: `snake_case` for plain modules (`parser`), `PascalCase` for class modules (`FileReader`)
+* a module ends with `return <module>`; pure data modules return a table literal
+* class pattern: `local X = {}` and `X.__index = X`, constructor `X.new(args)` with `setmetatable({}, X)`
+* constructors take one table of named fields (`X.new{name = name, size = 1.0}`)
+* `X:method()` for methods, `X.func()` for module functions, `local function` for private helpers (never `local f = function`)
+
+### Naming
+
+* `snake_case` for variables, functions, fields; `PascalCase` only for class modules
+* same naming rules as in Python: `*_count` for counts, plural for collections (`for _, foo in ipairs(foos)`), no single-letter names except in narrow-scope math
+* maps from a key are named `<items>_by_<key>` (`items_by_id`)
+* boolean names start with `is_`/`has_` (`is_visible`, `has_children`)
+* function and method names as in Python: `get_foo()` returns something, a verb changes the instance/argument, `is_foo()`/`has_foo()` returns a boolean
+* `_` for unused loop variables
+
+### Expressions
+
+* compare explicitly instead of relying on truthiness: `x ~= nil`, `s == ""`, `#t == 0` (note: `0` and `""` are truthy in Lua)
+* `ipairs` for arrays, `pairs` for maps
+
+### Errors
+
+* `error()` for invalid input, `assert()` for internal invariants
+* lowercase messages, values quoted with single quotes: `error("unknown mode '" .. tostring(mode) .. "'")`
+
+### Comments
+
+* comments say why, not what
+* `--` comments stay on a single line; multi-line comments only for section headers and rare, large explanation/discussion blocks (`---` doc comments may span several lines)
+* LuaCATS doc comments, used lightly:
+  * public functions: a `---` description directly above, plus `---@param`/`---@return` where types are not obvious
+  * classes: `---@class Name` above the module table, `---@field` for the important fields
+  * private helpers: a plain `--` comment is enough
