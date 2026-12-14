@@ -159,3 +159,45 @@
   * public functions: a `---` description directly above, plus `---@param`/`---@return` where types are not obvious
   * classes: `---@class Name` above the module table, `---@field` for the important fields
   * private helpers: a plain `--` comment is enough
+
+## Bash
+
+### Script Header
+
+* every script starts like this:
+  ```bash
+  #!/bin/bash
+
+  # robust bash scripting
+  set -o errexit
+  set -o nounset
+  set -o pipefail
+
+  # get absolute path of this script
+  SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
+  ```
+* if the script takes arguments, a usage comment goes between shebang and header (`# usage: name.sh <arg1> [arg2]`)
+
+### Style
+
+* 4-space indentation
+* `UPPER_SNAKE_CASE` for all variables, also `local` ones in functions
+* always quote variable expansions (`"$FILE_PATH"`); `$(...)` for command substitution, never backticks
+* compare explicitly (`[ "$NAME" == "" ]`, not `[ -z "$NAME" ]`)
+* functions as `name() { ... }` with `local` variables and a comment above
+* prefer long options in scripts (`--recursive`, not `-r`)
+* long argument lists: one item per line, continued with `\`
+* short, lowercase comments describing the next block (`# check argument count`)
+
+### Arguments & Errors
+
+* check the argument count first and print a usage line on mismatch:
+  ```bash
+  if [ $# -ne 1 ]; then
+      echo "Usage: $0 <input-path>"
+      exit 1
+  fi
+  ```
+* errors: `echo "ERROR: '$FILE_PATH' does not exist" >&2`, then `exit 1`; quote values with single quotes
+* never overwrite existing files silently: check with `[ -e "$TARGET_PATH" ]` and abort
+* ask for confirmation (`read -r -p "... [Y/n] "`) before destructive or wide-reaching actions
