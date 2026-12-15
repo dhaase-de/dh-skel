@@ -23,9 +23,6 @@ export HISTSIZE=
 export HISTTIMEFORMAT="[%F %T]  "
 export HISTFILE=$HOME/.bash_eternal_history
 
-# append to bash history immediately after each command
-PROMPT_COMMAND="history -a"
-
 # do not close terminal automatically (but only set it for interactive shells)
 case "$-" in
     *i*) export TMOUT=0;;
@@ -149,8 +146,8 @@ else
     COLOR_HOST=$COLOR_OFF
 fi
 
-# prompt style (LASTEXIT is set via PROMPT_COMMAND at the end of this file)
-PS1="\u@\[$COLOR_HOST\]\h\[$COLOR_OFF\]:\[$COLOR_PROMPT\]\w\[$COLOR_OFF\](\$(/bin/ls -1F | grep -e '/$' | wc -l)+\$(/bin/ls -1F | grep -e '[^/]$' | wc -l)),\$(echo \$LASTEXIT | sed -e 's/\(^[0-9]*[1-9][0-9]*$\)/\[$COLOR_RED\]\\1\[$COLOR_OFF\]/g')\$ "
+# prompt style (PROMPT_DIR_COUNT, PROMPT_FILE_COUNT and LASTEXIT are set via PROMPT_COMMAND at the end of this file)
+PS1="\u@\[$COLOR_HOST\]\h\[$COLOR_OFF\]:\[$COLOR_PROMPT\]\w\[$COLOR_OFF\](\$PROMPT_DIR_COUNT+\$PROMPT_FILE_COUNT),\$(echo \$LASTEXIT | sed -e 's/\(^[0-9]*[1-9][0-9]*$\)/\[$COLOR_RED\]\\1\[$COLOR_OFF\]/g')\$ "
 PS2="+ "
 
 #-------------------------------------------------------------------------------
@@ -452,10 +449,44 @@ if [ $? -eq 0 ]; then
 fi
 
 #-------------------------------------------------------------------------------
-# save exit code of the last command for the prompt
+# prompt command
 #-------------------------------------------------------------------------------
 
-# prepend last, so it runs before anything else in PROMPT_COMMAND overwrites $? (interactive only, rsync breaks otherwise)
+# save the exit code of the last command, append it to the history file and count the
+# entries of the current directory (all for the prompt)
+__dh_update_prompt() {
+    # must come first, before anything else overwrites $?
+    LASTEXIT=$?
+
+    # append to bash history immediately after each command
+    history -a
+
+    # count directories and other entries via globs instead of ls (no subprocesses;
+    # symlinks to directories count as directories; hidden entries only with dotglob)
+    local IS_NULLGLOB_SET="false"
+    if shopt -q nullglob; then
+        IS_NULLGLOB_SET="true"
+    fi
+    shopt -s nullglob
+    local ENTRIES=(*)
+    local DIRS=(*/)
+    if [ "$IS_NULLGLOB_SET" == "false" ]; then
+        shopt -u nullglob
+    fi
+    PROMPT_DIR_COUNT=${#DIRS[@]}
+    PROMPT_FILE_COUNT=$((${#ENTRIES[@]} - ${#DIRS[@]}))
+
+    # keep $? for the commands that follow in PROMPT_COMMAND
+    return "$LASTEXIT"
+}
+
+# prepend (instead of overwrite) to keep existing hooks (e.g. vte, zoxide); prepend last,
+# so it runs before anything else in PROMPT_COMMAND overwrites $?; skip it if it is already
+# there (re-sourcing this file); interactive only, rsync breaks otherwise
 case "$-" in
-    *i*) PROMPT_COMMAND="LASTEXIT=\$?; $PROMPT_COMMAND";;
+    *i*)
+        if [[ "$PROMPT_COMMAND" != __dh_update_prompt* ]]; then
+            PROMPT_COMMAND="__dh_update_prompt${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+        fi
+        ;;
 esac
