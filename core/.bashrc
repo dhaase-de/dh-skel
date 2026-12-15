@@ -413,14 +413,6 @@ function pinf() {
 alias jupyhere="jupyter notebook --notebook-dir=."
 
 #-------------------------------------------------------------------------------
-# source local '.bashrc' if it exists
-#-------------------------------------------------------------------------------
-
-if [ -f $HOME/.bashrc.local ]; then
-    source $HOME/.bashrc.local
-fi
-
-#-------------------------------------------------------------------------------
 # source zoxide definitions if they exist and zoxide is installed
 #-------------------------------------------------------------------------------
 
@@ -446,6 +438,16 @@ if [ $? -eq 0 ]; then
         # this creates the 'c' and 'ci' commands (zoxide defaults are 'z' and 'zi')
         source $HOME/.bashrc.zoxide
     fi
+fi
+
+#-------------------------------------------------------------------------------
+# source local '.bashrc' if it exists
+#-------------------------------------------------------------------------------
+
+# after all definitions, so it can override them; before the prompt command, which
+# must be prepended last
+if [ -f $HOME/.bashrc.local ]; then
+    source $HOME/.bashrc.local
 fi
 
 #-------------------------------------------------------------------------------
