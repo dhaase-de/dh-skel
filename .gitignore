@@ -1,4 +1,5 @@
 .idea/
+/audit/
 *.bak*
 
 utils/bin/yubicopy.conf
