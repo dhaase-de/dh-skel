@@ -66,6 +66,13 @@ handle_link() {
             return
         fi
 
+        # a parent dir of the target still links into the source (e.g. a stale link dir),
+        # so the target is the source file itself: never move it
+        if [ ! -h "$TARGET" ] && [ "$TARGET" -ef "$SOURCE" ]; then
+            echo "[ CONFLICT] -- $TARGET (a parent directory links into the repo, move it away and rerun)"
+            return
+        fi
+
         # if the target exists or if it is a symlink, we need to back it up
         if [ -e "$TARGET" ] || [ -h "$TARGET" ]; then
             mkdir -p "$(dirname "$BACKUP")"
