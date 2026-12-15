@@ -331,7 +331,7 @@ function drmnoname() {
 }
 function dcbash() {
     # start interactive bash in container
-    docker container exec -it $* /bin/bash
+    docker container exec -it "$@" /bin/bash
 }
 function dtgz() {
     # save image as local tar.gz file
@@ -418,7 +418,7 @@ alias vdh="source $HOME/venvs/dh/bin/activate"
 
 # pip installation of wheels from local files (needed if machine has no internet access)
 function pinf() {
-    pip install --no-index --find-links="$(dirname "$1")" $*
+    pip install --no-index --find-links="$(dirname "$1")" "$@"
 }
 
 # Jupyter
