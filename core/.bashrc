@@ -98,7 +98,7 @@ COLOR_BOLD_IRED='\e[1;91m'
 COLOR_BOLD_IGREEN='\e[1;92m'
 COLOR_BOLD_IYELLOW='\e[1;93m'
 COLOR_BOLD_IBLUE='\e[1;94m'
-COLOR_BOLD_IPRUPLE='\e[1;95m'
+COLOR_BOLD_IPURPLE='\e[1;95m'
 COLOR_BOLD_ICYAN='\e[1;96m'
 COLOR_BOLD_IWHITE='\e[1;97m'
 
@@ -128,7 +128,7 @@ COLOR_ON_IRED='\e[0;101m'
 COLOR_ON_IGREEN='\e[0;102m'
 COLOR_ON_IYELLOW='\e[0;103m'
 COLOR_ON_IBLUE='\e[0;104m'
-COLOR_ON_IPURPLE='\e[10;95m'
+COLOR_ON_IPURPLE='\e[0;105m'
 COLOR_ON_ICYAN='\e[0;106m'
 COLOR_ON_IWHITE='\e[0;107m'
 
@@ -195,7 +195,11 @@ alias mv="mv -iv"
 alias rm="rm -vI"
 alias mkdir="mkdir -p"
 function mkcd() {
-   mkdir "$*" && cd "$1"
+   if [[ $# -ne 1 ]]; then
+      echo "Usage: mkcd <dir>" >&2
+      return 1
+   fi
+   mkdir -- "$1" && cd -- "$1"
 }
 
 # cd into current day's tmp dir
@@ -269,9 +273,10 @@ alias vbrc="vim $HOME/.bashrc"
 
 # show readme file
 function lr() {
-   for file in `find . -mindepth 1 -maxdepth 1 -iname "*readme*" -type f`; do
-      if [ "`file $file | grep -i text | wc -l`" -eq "1" ]; then
-         less $file
+   local file
+   for file in ./*[Rr][Ee][Aa][Dd][Mm][Ee]*; do
+      if [[ -f "$file" ]] && file -b "$file" | grep -qi text; then
+         less "$file"
          break
       fi
    done
@@ -297,11 +302,23 @@ alias dco="docker container"
 alias dcl="docker container ls --all | less -S"
 function dcrmall() {
     # remove all containers
-    docker container rm $(docker ps -aq)
+    local ids
+    mapfile -t ids < <(docker ps -aq)
+    if [[ ${#ids[@]} -eq 0 ]]; then
+        echo "No containers to remove"
+        return 0
+    fi
+    docker container rm "${ids[@]}"
 }
 function drmnoname() {
     # remove unnamed images
-    docker image rm $(docker image ls | awk '{ if ($2 == "<none>") print $3 }')
+    local ids
+    mapfile -t ids < <(docker image ls | awk '{ if ($2 == "<none>") print $3 }')
+    if [[ ${#ids[@]} -eq 0 ]]; then
+        echo "No unnamed images to remove"
+        return 0
+    fi
+    docker image rm "${ids[@]}"
 }
 function dcbash() {
     # start interactive bash in container

@@ -9,9 +9,6 @@ set output-meta on
 # do not bell on tab-completion
 set bell-style none
 
-# larger history size
-set history-size 10000
-
 # suppress common prefixes for completion
 set completion-prefix-display-length 3
 
