@@ -17,6 +17,7 @@
 ## General
 
 * never run code (scripts, tests, builds, linters, interpreter calls, ...) unless explicitly asked; read-only commands like `ls` or `git diff` are fine; when running something would help, give the exact command and what to look for, and the user reports back
+* edit files with Read/Edit/Write for targeted changes, never with `sed`/`awk`/`perl -i`; `sed`/`awk` are only fine for read-only extraction and analysis, or for bulk mechanical changes across many files
 * never run git commands that change the repository or working tree (`add`, `commit`, `checkout`, `reset`, `stash`, `push`, ...) unless explicitly asked
 * never delete files or data without asking; never use `rm -f`, neither directly nor in scripts
 * write tests only on request
