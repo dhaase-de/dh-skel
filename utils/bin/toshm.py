@@ -35,6 +35,11 @@ def main(args):
     if not target_base_path.exists():
         raise FileNotFoundError(f"Target base path '{target_base_path}' does not exist")
 
+    # check all source paths before scanning, so a typo doesn't silently copy nothing
+    for source_path in source_paths:
+        if not source_path.exists():
+            raise FileNotFoundError(f"Source path '{source_path}' does not exist")
+
     print(f"Scanning for files to copy...")
     paths_to_copy = []
     with tqdm.tqdm(leave=True, unit=" files") as scan_pbar:
