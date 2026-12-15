@@ -6,17 +6,18 @@
 # robust bash scripting
 set -o errexit
 set -o nounset
+set -o pipefail
 
 # get absolute path of this script
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 
-# check argument count
-if [ $# -lt 1 ]; then
-   WHERE="."
+# use current directory if no path is given
+if [ $# -eq 0 ]; then
+    SEARCH_PATHS=(".")
 else
-    WHERE="$@"
+    SEARCH_PATHS=("$@")
 fi
 
-find $WHERE -type l -! -exec test -e {} \; -print | while read -r line ; do
+find "${SEARCH_PATHS[@]}" -type l ! -exec test -e {} \; -print | while IFS= read -r line ; do
     echo "$line  ->  $(readlink "$line")"
 done
