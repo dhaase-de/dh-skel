@@ -19,6 +19,18 @@ def bytes_to_human_str(b: int) -> str:
     return f"{b:.2f} {prefixes[n_prefix]}B"
 
 
+def get_target_path(
+    source_path: pathlib.Path,
+    target_base_path: pathlib.Path,
+) -> pathlib.Path:
+    """
+    Return the path that `source_path` is copied to, below `target_base_path`.
+    """
+    source_filename = str(source_path.absolute())
+    assert source_filename.startswith("/")
+    return target_base_path.joinpath(source_filename[1:])
+
+
 def get_args():
     parser = argparse.ArgumentParser(description="")
     parser.add_argument("source_paths", metavar="source_path", nargs="+", type=str, help="Path(s) which should be copied recursively.")
@@ -55,15 +67,34 @@ def main(args):
     size_to_copy = sum(path.stat().st_size for path in paths_to_copy)
     print(f"Found {len(paths_to_copy)} file(s) ({bytes_to_human_str(size_to_copy)}) to copy")
 
+    # check free space before copying (target files that already exist get overwritten,
+    # so their space is reused); approximate, as block overhead is not taken into account
+    size_existing = 0
+    for path in paths_to_copy:
+        target_path = get_target_path(
+            source_path=path,
+            target_base_path=target_base_path,
+        )
+        if target_path.is_file():
+            size_existing += target_path.stat().st_size
+    size_needed = size_to_copy - size_existing
+    size_free = shutil.disk_usage(path=target_base_path).free
+    if size_needed > size_free:
+        raise RuntimeError(
+            f"Not enough free space in '{target_base_path}': expected at least "
+            f"'{bytes_to_human_str(size_needed)}', but only "
+            f"'{bytes_to_human_str(size_free)}' are free"
+        )
+
     print("Copying files...")
     size_copied = 0
     with tqdm.tqdm(total=size_to_copy, leave=True, unit="B", unit_scale=True, unit_divisor=1024) as copy_pbar:
         for (n_path, path) in enumerate(paths_to_copy):
             source_path = path.absolute()
-            source_filename = str(source_path)
-            assert source_filename.startswith("/")
-       
-            target_path = target_base_path.joinpath(source_filename[1:])
+            target_path = get_target_path(
+                source_path=source_path,
+                target_base_path=target_base_path,
+            )
             target_path.parent.mkdir(parents=True, exist_ok=True)
 
             shutil.copy2(source_path, target_path)
