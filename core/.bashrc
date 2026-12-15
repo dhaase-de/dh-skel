@@ -52,7 +52,7 @@ fi
 # file permissions
 #-------------------------------------------------------------------------------
 
-# all new files get rwxr-xr-x (2 = remove write permissions)
+# new files get rw-r--r--, new directories rwxr-xr-x (2 = remove write permissions for group and others)
 umask 0022
 
 #-------------------------------------------------------------------------------
@@ -166,7 +166,7 @@ alias aps="apt search"
 alias api="apt install"
 
 # standard packages needed after a fresh system install
-alias aptskel="apt install duf git mc renameutils rhash ripgrep tmux vim zoxide"
+alias aptskel="apt install duf fzf git mc renameutils rhash ripgrep tmux vim zoxide"
 
 # directory listings
 ls --group-directories-first /dev/null &> /dev/null

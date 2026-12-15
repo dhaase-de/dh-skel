@@ -10,8 +10,11 @@ SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 sudo apt update && sudo apt install \
     duf \
     fzf \
+    git \
     mc \
     renameutils \
     rhash \
     ripgrep \
+    tmux \
+    vim \
     zoxide
