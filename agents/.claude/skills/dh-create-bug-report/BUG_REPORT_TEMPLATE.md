@@ -10,8 +10,8 @@
 
 ### High
 
-1. [ ] [file.py:123](file.py#L123): Short description (1-2 sentences).
-2. [ ] [scripts/run.sh:45](scripts/run.sh#L45): Another short description (1-2 sentences).
+1. [ ] [file.py:123](../file.py#L123): Short description (1-2 sentences).
+2. [ ] [scripts/run.sh:45](../scripts/run.sh#L45): Another short description (1-2 sentences).
 
 ### Medium
 
