@@ -14,7 +14,14 @@ def get_args():
     parser.add_argument("-l", "--chunks-per-line", default=4, type=int, help="Number of chunks per line.")
     parser.add_argument("-s", "--chunk-sep", default=" ", type=str, help="Separator between chunks.")
     args = parser.parse_args()
-    return args 
+
+    # check that chunk and line sizes are positive
+    if args.characters_per_chunk < 1:
+        parser.error(f"argument '-c' must be at least 1, but got '{args.characters_per_chunk}'")
+    if args.chunks_per_line < 1:
+        parser.error(f"argument '-l' must be at least 1, but got '{args.chunks_per_line}'")
+
+    return args
 
 
 def chunks(x, size):
@@ -50,7 +57,7 @@ def main():
     chunk_count = len(cs)
     line_count = math.ceil(chunk_count / chunks_per_line)
     character_count = len(text)
-    character_count_length = math.ceil(math.log10(character_count))
+    character_count_length = len(str(character_count))
     character_count_format = "{:>" + str(character_count_length) + "d}"
 
     # print splits
