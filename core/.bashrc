@@ -320,9 +320,9 @@ function dcrmall() {
     docker container rm "${ids[@]}"
 }
 function drmnoname() {
-    # remove unnamed images
+    # remove unnamed images (dangling: neither repository nor tag, e.g. replaced by a rebuild)
     local ids
-    mapfile -t ids < <(docker image ls | awk '{ if ($2 == "<none>") print $3 }')
+    mapfile -t ids < <(docker image ls --filter "dangling=true" --quiet)
     if [[ ${#ids[@]} -eq 0 ]]; then
         echo "No unnamed images to remove"
         return 0
