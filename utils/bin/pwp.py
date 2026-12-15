@@ -73,7 +73,7 @@ def get_input_source(args) -> str:
 
     # too many sources specified -> error
     else:
-        raise ValueError("Multiple sources were specified, you must use exactly one of '-c', '-w', 'i', or '-a'")
+        raise ValueError("Multiple sources were specified, you must use exactly one of '-c', '-w', '-i', or '-a'")
 
     return source
 
