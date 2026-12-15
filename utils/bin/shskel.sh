@@ -32,7 +32,7 @@ set -o nounset
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 
 ' > "$TARGET_FILENAME"
-echo "Successfully created target file "$TARGET_FILENAME"!"
+echo "Successfully created target file '$TARGET_FILENAME'!"
 
 # make target file executable
 chmod +x "$TARGET_FILENAME"
