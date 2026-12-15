@@ -213,11 +213,23 @@ alias tu="tar -xvf"
 
 # tar: create .tar.gz from directory
 function tz() {
+    if [[ $# -ne 1 ]]; then
+        echo "Usage: tz <dir>" >&2
+        return 1
+    fi
+
+    # never overwrite an existing archive
+    local archive_path="${1%/}.tar.gz"
+    if [[ -e "$archive_path" ]]; then
+        echo "ERROR: '$archive_path' already exists" >&2
+        return 1
+    fi
+
     tar \
     --create \
     --gzip \
     --verbose \
-    --file="${1%/}.tar.gz" \
+    --file="$archive_path" \
     --directory="$(dirname "$1")" \
     "$(basename "$1")"
 }
