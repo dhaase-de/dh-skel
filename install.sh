@@ -4,7 +4,7 @@
 #
 # This script will INSTALL the packages with the names <package1>, <package2>,
 # etc. If "-u" is passed as argument, the packages will be UNINSTALLED instead.
-# If no package names are given, all valid packages are considered.
+# If no package names are given, all packages ("agents", "core", "utils") are used.
 # Only files tracked by git are considered, so this must run in a git checkout.
 #
 # Every file is symlinked separately. A directory that contains a (git-tracked)
@@ -39,7 +39,7 @@ done
 
 # if no packages were specified, use all packages
 if [ "$PACKAGES" == "" ]; then
-    PACKAGES=" core utils"
+    PACKAGES=" agents core utils"
 fi
 
 # show actions and ask for user confirmation
