@@ -1,7 +1,7 @@
 #!/bin/bash
 
 ##
-## this script creates an empty bash script file
+## this script creates an empty python script file
 ##
 
 # robust bash scripting
@@ -32,7 +32,7 @@ def main():
 if __name__ == "__main__":
     main()
 ' > "$TARGET_FILENAME"
-echo "Successfully created target file "$TARGET_FILENAME"!"
+echo "Successfully created target file '$TARGET_FILENAME'!"
 
 # make target file executable
 chmod +x "$TARGET_FILENAME"
