@@ -195,6 +195,7 @@ The style rules in this and the following sections apply to new code; when editi
   * `None`: `if value is None:` / `if value is not None:`, not `if value:`
   * numbers: `if count == 0:`, not `if not count:`
   * containers: `if len(items) == 0:`, not `if not items:`
+* check dict membership explicitly: `if key in items.keys():`, not `if key in items:`
 * parenthesize each operand of compound conditions: `if (a == 1) and (b > 2):`
 * write explicit `if`/`elif`/`else` chains, ending in `else: raise ...` for invalid values
 * use `None` as default for mutable arguments, then `if x is None: x = {}`
