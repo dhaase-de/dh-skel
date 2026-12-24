@@ -425,7 +425,7 @@ function pinf() {
 alias jupyhere="jupyter notebook --notebook-dir=."
 
 #-------------------------------------------------------------------------------
-# source zoxide definitions if they exist and zoxide is installed
+# load zoxide definitions if zoxide is installed
 #-------------------------------------------------------------------------------
 
 # if zoxide is not available, just use cd
@@ -439,17 +439,21 @@ alias ....="c ../../.."
 alias .....="c ../../../.."
 alias ......="c ../../../../.."
 
-# only do something if zoxide is installed and the file $HOME/.bashrc.zoxide exists
+# only do something if zoxide is installed
 which zoxide > /dev/null 2>&1
 if [ $? -eq 0 ]; then
-    if [ -f $HOME/.bashrc.zoxide ]; then
-        # remove the fallback alias to cd
-        unalias c
+    # remove the fallback alias to cd
+    unalias c
 
-        # source zoxide definitions generated via 'zoxide init bash --cmd=c > .bashrc.zoxide'
-        # this creates the 'c' and 'ci' commands (zoxide defaults are 'z' and 'zi')
-        source $HOME/.bashrc.zoxide
-    fi
+    # generate the definitions at startup, so they always match the installed version
+    # this creates the 'c' and 'ci' commands (zoxide defaults are 'z' and 'zi')
+    eval "$(zoxide init bash --cmd=c)"
+
+    # newer zoxide versions do not create these aliases anymore
+    alias ca="zoxide add"
+    alias cq="zoxide query"
+    alias cqi="zoxide query -i"
+    alias cr="zoxide remove"
 fi
 
 #-------------------------------------------------------------------------------
