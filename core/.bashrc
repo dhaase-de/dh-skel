@@ -249,7 +249,7 @@ function fang() {
 }
 
 # less (show current postion in file and case insensitive search)
-export LESS="-M -i" 
+export LESS="-R -M -i"
 
 # file sizes
 alias dusch="du -sch"
