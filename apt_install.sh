@@ -11,6 +11,7 @@ sudo apt update && sudo apt install \
     duf \
     fzf \
     git \
+    htop \
     mc \
     renameutils \
     rhash \
