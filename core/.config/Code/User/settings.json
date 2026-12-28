@@ -1,4 +1,5 @@
 {
+    "chat.fontSize": 14,
     "claudeCode.archiveInactiveSessions": 0,
     "claudeCode.attachOpenFile": false,
     "claudeCode.contextUsageThreshold": 0,
