@@ -15,5 +15,6 @@
     "workbench.colorTheme": "Cold Python Theme",
     "workbench.editorAssociations": {
         "*.md": "vscode.markdown.preview.editor"
-    }
+    },
+    "workbench.startupEditor": "none"
 }
