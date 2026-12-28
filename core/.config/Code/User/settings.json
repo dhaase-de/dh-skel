@@ -1,7 +1,18 @@
 {
+    "claudeCode.archiveInactiveSessions": 0,
+    "claudeCode.attachOpenFile": false,
+    "claudeCode.contextUsageThreshold": 0,
+    "claudeCode.enableNewConversationShortcut": true,
+    "claudeCode.escapeStopsClaude": false,
+    "claudeCode.focusView": true,
     "claudeCode.hideOnboarding": true,
+    "claudeCode.newLook": true,
+    "claudeCode.systemNotifications": true,
+    "claudeCode.useCtrlEnterToSend": true,
+    "editor.fontSize": 15,
     "editor.minimap.autohide": "mouseover",
     "window.title": "${rootNameShort}",
+    "workbench.colorTheme": "Cold Python Theme",
     "workbench.editorAssociations": {
         "*.md": "vscode.markdown.preview.editor"
     }
