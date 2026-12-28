@@ -1,4 +1,7 @@
 {
+    "claudeCode.hideOnboarding": true,
+    "editor.minimap.autohide": "mouseover",
+    "window.title": "${rootNameShort}",
     "workbench.editorAssociations": {
         "*.md": "vscode.markdown.preview.editor"
     }
