@@ -12,6 +12,9 @@
     "claudeCode.useCtrlEnterToSend": true,
     "editor.fontSize": 15,
     "editor.minimap.autohide": "mouseover",
+    "telemetry.feedback.enabled": false,
+    "telemetry.telemetryLevel": "off",
+    "telemetry.editStats.enabled": false,
     "window.title": "${rootNameShort}",
     "workbench.colorTheme": "Cold Python Theme",
     "workbench.editorAssociations": {
