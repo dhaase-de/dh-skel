@@ -367,6 +367,7 @@ function rhc() {
 
 # other commands
 alias gputop="watch -n1 nvidia-smi"
+alias duw='watch -c -n1 "CLICOLOR_FORCE=1 duf -hide special -width \$COLUMNS"'
 
 # common typos
 alias mkdit="mkdir"
